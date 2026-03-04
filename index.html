@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do List</title>
+    <style>
+        /* ===== BODY ===== */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #A5D6A7;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* ===== CONTAINER ===== */
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: #F1F8E9;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(32, 252, 46, 0.3);
+        }
+
+        header {
+            text-align: left;
+            color: #2E7D32;
+        }
+
+        /* ===== INPUT GROUP ===== */
+        .input-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        input, select {
+            flex: 1;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #ccc;
+            font-size: medium;
+        }
+
+        select {
+            max-width: 120px;
+        }
+
+        #addTaskButton {
+            padding: 15px 20px;
+            background-color: #2E7D32;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        #addTaskButton:hover {
+            background-color: #1B5E20;
+        }
+
+        /* ===== FILTER BUTTONS ===== */
+        .filters {
+            display: flex;
+            justify-content: space-between;
+            margin: 15px 0;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+        }
+
+        .filters button {
+            flex: 0 0 auto;
+            margin: 0 5px;
+            padding: 10px 0;
+            font-size: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            background-color: #A5D6A7;
+            border: none;
+            transition: background 0.2s;
+            min-width: 80px;
+        }
+
+        .filters button.active {
+            background-color: #2E7D32;
+            color: white;
+        }
+
+        .filters button:hover {
+            background-color: #81C784;
+        }
+
+        /* ===== TASK LIST ===== */
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        li {
+            padding: 10px;
+            background: #E8F5E9;
+            border-left: 5px solid #2E7D32;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s;
+        }
+
+        li:hover {
+            transform: scale(1.02);
+        }
+
+        li span {
+            cursor: pointer;
+        }
+
+        .completed span {
+            text-decoration: line-through;
+            color: #388E3C;
+            opacity: 0.7;
+        }
+
+        li button {
+            background: #2E7D32;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        li button:hover {
+            background-color: #1B5E20;
+        }
+
+        li.dragging {
+            opacity: 0.5;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 600px) {
+            .container {
+                padding: 1rem;
+                margin: 10px;
+            }
+
+            .input-group {
+                flex-wrap: wrap; /* allow wrapping only if necessary */
+            }
+
+            input, select, #addTaskButton {
+                flex: 1 1 auto;  /* shrink and grow */
+                min-width: 100px;
+                margin: 0;
+            }
+
+            select {
+                max-width: 120px;
+            }
+
+            #addTaskButton {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>My To-Do List</h1>
+        </header>
+        <p>Every Task guarantees "Success"</p>
+
+        <!-- INPUT + CATEGORY + ADD BUTTON -->
+        <div class="input-group">
+            <select id="categorySelect">
+                <option value="General">General</option>
+                <option value="Work">Work</option>
+                <option value="Personal">Personal</option>
+            </select>
+            <input type="text" id="taskInput" placeholder="Add a new task...">
+            <button id="addTaskButton">Add Task</button>
+        </div>
+
+        <!-- FILTER BUTTONS -->
+        <div class="filters">
+            <button id="allBtn" class="active">All</button>
+            <button id="activeBtn">Active</button>
+            <button id="completedBtn">Completed</button>
+        </div>
+
+        <!-- TASK LIST -->
+        <ul id="taskList"></ul>
+    </div>
+
+    <script>
+        const addTaskButton = document.getElementById('addTaskButton');
+        const taskInput = document.getElementById('taskInput');
+        const taskList = document.getElementById('taskList');
+        const categorySelect = document.getElementById('categorySelect');
+
+        const allBtn = document.getElementById('allBtn');
+        const activeBtn = document.getElementById('activeBtn');
+        const completedBtn = document.getElementById('completedBtn');
+
+        // Add Task
+        addTaskButton.addEventListener('click', addTask);
+        taskInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') addTask();
+        });
+
+        let currentFilter = 'all';
+
+        allBtn.addEventListener('click', () => applyFilter('all'));
+        activeBtn.addEventListener('click', () => applyFilter('active'));
+        completedBtn.addEventListener('click', () => applyFilter('completed'));
+
+        function addTask() {
+            const taskText = taskInput.value.trim();
+            const category = categorySelect.value;
+            if (taskText === "") return alert("Please enter a task.");
+
+            const li = document.createElement('li');
+
+            const span = document.createElement('span');
+            span.textContent = `${taskText} [${category}]`;
+            span.addEventListener('click', function() {
+                li.classList.toggle('completed');
+                applyFilter(currentFilter);
+            });
+            li.appendChild(span);
+
+            const delBtn = document.createElement('button');
+            delBtn.textContent = 'Delete';
+            delBtn.addEventListener('click', () => li.remove());
+            li.appendChild(delBtn);
+
+            addDragAndDrop(li);
+
+            taskList.appendChild(li);
+            taskInput.value = "";
+            applyFilter(currentFilter);
+        }
+
+        function applyFilter(filter) {
+            currentFilter = filter;
+            const tasks = taskList.querySelectorAll('li');
+
+            tasks.forEach(task => {
+                if (filter === 'all') task.style.display = 'flex';
+                else if (filter === 'active') task.style.display = task.classList.contains('completed') ? 'none' : 'flex';
+                else if (filter === 'completed') task.style.display = task.classList.contains('completed') ? 'flex' : 'none';
+            });
+
+            allBtn.classList.remove('active');
+            activeBtn.classList.remove('active');
+            completedBtn.classList.remove('active');
+
+            if (filter === 'all') allBtn.classList.add('active');
+            if (filter === 'active') activeBtn.classList.add('active');
+            if (filter === 'completed') completedBtn.classList.add('active');
+        }
+
+        // ===== DRAG AND DROP =====
+        let dragSrcEl = null;
+
+        function handleDragStart(e) {
+            dragSrcEl = this;
+            e.dataTransfer.effectAllowed = 'move';
+            this.classList.add('dragging');
+        }
+
+        function handleDragEnd() {
+            this.classList.remove('dragging');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            return false;
+        }
+
+        function handleDrop(e) {
+            e.stopPropagation();
+            if (dragSrcEl !== this) {
+                const nodes = Array.from(taskList.children);
+                const srcIndex = nodes.indexOf(dragSrcEl);
+                const destIndex = nodes.indexOf(this);
+                if (srcIndex < destIndex) {
+                    taskList.insertBefore(dragSrcEl, this.nextSibling);
+                } else {
+                    taskList.insertBefore(dragSrcEl, this);
+                }
+            }
+            return false;
+        }
+
+        function addDragAndDrop(task) {
+            task.setAttribute('draggable', true);
+            task.addEventListener('dragstart', handleDragStart);
+            task.addEventListener('dragend', handleDragEnd);
+            task.addEventListener('dragover', handleDragOver);
+            task.addEventListener('drop', handleDrop);
+        }
+    </script>
+</body>
+</html>
